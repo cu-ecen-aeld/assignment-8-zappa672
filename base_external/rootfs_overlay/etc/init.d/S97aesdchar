@@ -1,0 +1,48 @@
+#!/bin/sh
+
+kernel_version=$(uname -r)
+
+aesdchar_load() {
+  echo "Loading aesdchar kernel module"
+
+  insmod /lib/modules/${kernel_version}/updates/aesdchar.ko
+
+  major=$(awk "\$2==\"aesdchar\" {print \$1}" /proc/devices)
+
+  if [ ! -z ${major} ]; then
+    echo "Remove any existing /dev node for /dev/aesdchar"
+    rm -f /dev/aesdchar
+    echo "Add a node for our device at /dev/aesdchar using mknod"
+    mknod /dev/aesdchar c $major 0
+    echo "Change access mode to 664"
+    chmod 664 /dev/aesdchar
+  else
+      echo "No device found in /proc/devices for driver ${module} (this driver may not allocate a device)"
+  fi
+}
+
+aesdchar_unload() {
+  echo "Unloading aesdchar kernel module"
+  rmmod aesdchar
+  rm -f /dev/aesdchar
+}
+
+case "$1" in
+  start)
+    echo "Loading aesdchar kernel module"
+
+    aesdchar_load
+
+    ;;
+  stop)
+    echo "Unloading aesdchar kernel module"
+
+    aesdchar_unload
+
+    ;;
+  *)
+    echo "Usage: $0 {start|stop}"
+  exit 1
+esac
+
+exit 0
